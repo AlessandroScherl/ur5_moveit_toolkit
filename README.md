@@ -13,6 +13,8 @@ with UR5() as robot:
     robot.jog(linear=(0, 0, 0.02), duration=1.0)                   # MoveIt Servo velocity
 ```
 
+**New here? Start with the [Quickstart](QUICKSTART.md):** fresh laptop to moving robot, step by step.
+
 > **Safety first.** Keep the teach pendant's emergency stop within reach whenever the
 > robot is powered. Try every new script in the simulator (`ur5_sim.launch.py`) first,
 > then on the real robot with the speed slider on the pendant at 10–30 %.
