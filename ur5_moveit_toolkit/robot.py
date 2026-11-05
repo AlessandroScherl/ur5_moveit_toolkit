@@ -180,9 +180,13 @@ class UR5:
                 self.moveit2.cancel_execution()
                 return False
             time.sleep(0.01)
-        if not self.moveit2.motion_suceeded:
+        # pymoveit2 >= 5.0 fixed the typo "motion_suceeded" -> "motion_succeeded"
+        succeeded = getattr(self.moveit2, "motion_succeeded", None)
+        if succeeded is None:
+            succeeded = self.moveit2.motion_suceeded
+        if not succeeded:
             log.error(f"Execution failed: {self.moveit2.get_last_execution_error_code()}")
-        return self.moveit2.motion_suceeded
+        return succeeded
 
     # ----------------------------------------------------------------- servo
     def send_twist(self, linear=(0.0, 0.0, 0.0), angular=(0.0, 0.0, 0.0), frame=TOOL_FRAME):

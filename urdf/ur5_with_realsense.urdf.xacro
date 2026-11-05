@@ -84,6 +84,7 @@
   <!-- ros2 control instance -->
   <xacro:ur_ros2_control
     name="$(arg name)"
+    ur_type="$(arg ur_type)"
     tf_prefix="$(arg tf_prefix)"
     kinematics_parameters_file="$(arg kinematics_params)"
     transmission_hw_interface="$(arg transmission_hw_interface)"
