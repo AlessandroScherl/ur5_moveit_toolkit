@@ -9,14 +9,22 @@ The UR driver can only have ONE motion controller active at a time:
 Equivalent CLI:
   ros2 control switch_controllers --deactivate scaled_joint_trajectory_controller \
                                   --activate forward_position_controller
+
+"servo" mode activates whichever controller the running servo_node publishes to (its
+moveit_servo.command_out_topic): forward_position_controller for the stock configs, or
+scaled_joint_trajectory_controller for a JointTrajectory-output config. The latter avoids
+Servo's undershoot: with Float64MultiArray output Servo integrates from the *measured*
+joint state, so a lagging arm moves only a fraction of the commanded twist.
 """
 import time
 
 from controller_manager_msgs.srv import ListControllers, SwitchController
 from moveit_msgs.srv import ServoCommandType
+from rcl_interfaces.srv import GetParameters
 
 TRAJECTORY_CONTROLLER = "scaled_joint_trajectory_controller"
 SERVO_CONTROLLER = "forward_position_controller"
+SERVO_OUT_TOPIC_PARAM = "moveit_servo.command_out_topic"
 
 MODES = {
     "trajectory": TRAJECTORY_CONTROLLER,
@@ -57,6 +65,21 @@ class ControllerSwitcher:
             SwitchController, f"{controller_manager}/switch_controller", callback_group=callback_group)
         self._servo_type = node.create_client(
             ServoCommandType, f"{servo_node}/switch_command_type", callback_group=callback_group)
+        self._servo_params = node.create_client(
+            GetParameters, f"{servo_node}/get_parameters", callback_group=callback_group)
+
+    def servo_controller(self, timeout=2.0):
+        """The controller the running servo_node publishes to, from its command_out_topic:
+        /forward_position_controller/commands -> forward_position_controller (stock configs),
+        /scaled_joint_trajectory_controller/joint_trajectory -> scaled_joint_trajectory_controller.
+        Falls back to forward_position_controller if Servo's parameters cannot be read."""
+        try:
+            res = self._call(self._servo_params, GetParameters.Request(names=[SERVO_OUT_TOPIC_PARAM]), timeout)
+            topic = res.values[0].string_value if res.values else ""
+        except RuntimeError:
+            return SERVO_CONTROLLER
+        parts = [p for p in topic.split("/") if p]
+        return parts[0] if len(parts) == 2 and parts[0] in MOTION_CONTROLLERS else SERVO_CONTROLLER
 
     def _call(self, client, request, timeout):
         if not client.wait_for_service(timeout_sec=timeout):
@@ -84,7 +107,7 @@ class ControllerSwitcher:
 
     def switch_to(self, mode, timeout=5.0):
         """Activate 'trajectory' or 'servo' and deactivate any other motion controller."""
-        target = MODES[mode]
+        target = self.servo_controller() if mode == "servo" else MODES[mode]
         states = self.states(timeout)
         if target not in states:
             raise RuntimeError(f"Controller {target} is not loaded")
@@ -102,6 +125,8 @@ class ControllerSwitcher:
             self._node.get_logger().info(f"Active motion controller: {target}")
 
         if mode == "servo":
+            if target != SERVO_CONTROLLER:
+                self._node.get_logger().info(f"Servo streams to {target} (JointTrajectory output)")
             self.set_servo_command_type(ServoCommandType.Request.TWIST, timeout)
 
     def set_servo_command_type(self, command_type=ServoCommandType.Request.TWIST, timeout=5.0):

@@ -21,6 +21,8 @@ with UR5() as robot:
 
 ---
 
+> **2026-11-10, opt-in Servo trajectory mode:** on the real UR5 the stock Servo configs deliver only a few percent of the commanded twist and ignore commands below ~2.5 mm/s. `config/servo_visual_servoing_jtc.yaml` fixes both; nothing changes unless you launch with it. See [docs/07](docs/07_servo_trajectory_mode.md) before using it with an existing closed-loop controller (ART-VS).
+
 ## Requirements
 
 | | Required | Tested with |
@@ -174,3 +176,4 @@ docs/     installation · robot/network · controllers · moving · custom tool 
 4. [Moving the robot (CLI, Python, raw ROS, RViz)](docs/04_moving_the_robot.md)
 5. [Custom tool / camera / URDF](docs/05_custom_tool_or_camera.md)
 6. [Troubleshooting](docs/06_troubleshooting.md)
+7. [Servo trajectory mode (opt-in, 2026-11)](docs/07_servo_trajectory_mode.md)

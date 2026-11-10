@@ -37,7 +37,11 @@ def launch_setup(context):
             get_package_share_directory("ur5_moveit_toolkit"), "config",
             f"servo_{servo_config}.yaml")
     with open(servo_config) as f:
-        servo_params = {"moveit_servo": yaml.safe_load(f)}
+        servo_yaml = yaml.safe_load(f)
+    # A top-level "robot_description_kinematics" key overrides the IK solver settings for servo_node
+    # only (move_group keeps its own), e.g. a smaller KDL epsilon so tiny twist steps are not dropped.
+    servo_kinematics = {k: servo_yaml.pop(k) for k in ["robot_description_kinematics"] if k in servo_yaml}
+    servo_params = {"moveit_servo": servo_yaml}
 
     # NOTE: included launch files share launch configurations with this file, so all of
     # our own arguments are resolved above, before the include sets launch_servo:=false.
@@ -64,7 +68,7 @@ def launch_setup(context):
         package="moveit_servo",
         executable="servo_node",
         output="screen",
-        parameters=[moveit_config.to_dict(), servo_params],
+        parameters=[moveit_config.to_dict(), servo_params, servo_kinematics],
     )
     # Servo crashes if started before the driver publishes /robot_description
     wait_robot_description = Node(

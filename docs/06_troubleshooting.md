@@ -31,7 +31,7 @@ Lessons collected while bringing up ART-VS on the UR5 with ROS 2 Jazzy.
 | Python thread can't keep 100 Hz, process at ~100 % CPU while idle | pymoveit2 + rclpy `MultiThreadedExecutor` busy-spins and starves other threads of the GIL. Use a `SingleThreadedExecutor` (as `UR5` does). Measured: 22 Hz → 98 Hz publish loop |
 | servo_node crashes at start with unknown plugin | `NoSmoothingPlugin` doesn't exist in Jazzy; use `ButterworthFilterPlugin` |
 | servo_node segfaults at start | it was started before `/robot_description` existed; `ur5_moveit.launch.py` waits for it |
-| Achieved velocity smaller than commanded | Servo integrates from the measured state; with latency (strongly on mock hardware, ~25 %) it under-shoots. Fine for closed-loop control; use `move_relative` for exact offsets |
+| Achieved velocity smaller than commanded | Servo integrates from the measured state; with latency (strongly on mock hardware, ~25 %) it under-shoots. Fine for closed-loop control; use `move_relative` for exact offsets. On the real UR5 it is ~4 %, and commands below ~2.5 mm/s are dropped entirely (IK deadband): see [07](07_servo_trajectory_mode.md) for the opt-in fix |
 
 ## Python / environment
 
